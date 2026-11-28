@@ -14,4 +14,6 @@ const parsed = JSON.parse(payload);
 assert.equal(parsed.v, 1);
 assert.equal(parsed.api_key, key);
 assert.ok(parsed.api_key.length >= 16);
+assert.match(pairJs, /MAX_KEY_LENGTH\s*=\s*512/);
+assert.match(pairJs, /MIN_KEY_LENGTH\s*=\s*16/);
 console.log("Cursor pairing payload contract ok");

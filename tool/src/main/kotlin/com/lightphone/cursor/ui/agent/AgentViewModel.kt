@@ -10,6 +10,8 @@ import com.lightphone.cursor.model.RunDetail
 import com.lightphone.cursor.ui.CursorMessages
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightContext
+import com.thelightphone.sdk.SimpleLightScreen
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,28 +39,19 @@ class AgentViewModel(
     private val _state = MutableStateFlow(AgentUiState())
     val state: StateFlow<AgentUiState> = _state.asStateFlow()
     private var pollJob: Job? = null
+    private var refreshJob: Job? = null
 
-    init {
+    override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
         refresh(startPolling = true)
     }
 
     fun refresh(startPolling: Boolean = true) {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, errorMessage = null)
             try {
                 val detail = app.api.getAgent(agentId)
-                val runSummaries = app.api.listRuns(agentId, limit = 10)
-                val runs = runSummaries.map { summary ->
-                    runCatching { app.api.getRun(agentId, summary.id) }
-                        .getOrElse {
-                            RunDetail(
-                                summary = summary,
-                                durationMs = null,
-                                result = null,
-                                branches = emptyList(),
-                            )
-                        }
-                }
+                val runs = loadRuns()
                 val latest = detail.summary.latestRunId?.let { id ->
                     runs.firstOrNull { it.summary.id == id }
                         ?: runCatching { app.api.getRun(agentId, id) }.getOrNull()
@@ -70,9 +63,26 @@ class AgentViewModel(
                     runs = runs,
                 )
                 if (startPolling) maybePoll(detail.summary.status)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: CursorError) {
                 _state.value = _state.value.copy(loading = false, errorMessage = CursorMessages.error(e))
             }
+        }
+    }
+
+    private suspend fun loadRuns(): List<RunDetail> {
+        val runSummaries = app.api.listRuns(agentId, limit = 10)
+        return runSummaries.map { summary ->
+            runCatching { app.api.getRun(agentId, summary.id) }
+                .getOrElse {
+                    RunDetail(
+                        summary = summary,
+                        durationMs = null,
+                        result = null,
+                        branches = emptyList(),
+                    )
+                }
         }
     }
 
@@ -84,16 +94,24 @@ class AgentViewModel(
                 delay(5_000)
                 try {
                     val detail = app.api.getAgent(agentId)
-                    val latestId = detail.summary.latestRunId ?: continue
-                    val latest = app.api.getRun(agentId, latestId)
+                    val runs = loadRuns()
+                    val latestId = detail.summary.latestRunId
+                    val latest = latestId?.let { id ->
+                        runs.firstOrNull { it.summary.id == id }
+                            ?: runCatching { app.api.getRun(agentId, id) }.getOrNull()
+                    } ?: runs.firstOrNull()
                     _state.value = _state.value.copy(
                         agent = detail,
                         latestRun = latest,
+                        runs = runs,
+                        loading = false,
                     )
                     if (detail.summary.status != AgentStatus.ACTIVE) {
                         refresh(startPolling = false)
                         break
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: CursorError) {
                     // Keep polling; next tick may recover.
                 }
@@ -103,6 +121,7 @@ class AgentViewModel(
 
     override fun onCleared() {
         pollJob?.cancel()
+        refreshJob?.cancel()
         super.onCleared()
     }
 }

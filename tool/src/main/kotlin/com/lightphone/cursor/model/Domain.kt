@@ -86,5 +86,5 @@ data class CreateAgentRequest(
 
 data class CreatedAgent(
     val agent: AgentSummary,
-    val run: RunSummary,
+    val run: RunSummary?,
 )

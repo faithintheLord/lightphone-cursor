@@ -30,7 +30,14 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeVi
                 state = state,
                 onScan = { navigateTo(screenFactory = { PairQrScreen(it) }) },
                 onRefresh = viewModel::refresh,
-                onNewAgent = { navigateTo(screenFactory = { NewAgentScreen(it) }) },
+                onNewAgent = {
+                    navigateTo(
+                        screenFactory = { NewAgentScreen(it) },
+                        resultCallback = { id ->
+                            navigateTo(screenFactory = { AgentScreen(it, id) })
+                        },
+                    )
+                },
                 onOpenAgent = { id -> navigateTo(screenFactory = { AgentScreen(it, id) }) },
                 onAccount = { navigateTo(screenFactory = { AccountScreen(it) }) },
             )

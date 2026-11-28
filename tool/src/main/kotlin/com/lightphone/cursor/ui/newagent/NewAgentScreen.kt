@@ -13,7 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import com.lightphone.cursor.ui.agent.AgentScreen
+import com.lightphone.cursor.model.AgentId
 import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.rememberKeyboardOptions
@@ -33,7 +33,7 @@ import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 
 class NewAgentScreen(sealedActivity: SealedLightActivity) :
-    LightScreen<Unit, NewAgentViewModel>(sealedActivity) {
+    LightScreen<AgentId, NewAgentViewModel>(sealedActivity) {
     override val viewModelClass = NewAgentViewModel::class.java
     override fun createViewModel() = NewAgentViewModel(lightContext)
 
@@ -46,7 +46,7 @@ class NewAgentScreen(sealedActivity: SealedLightActivity) :
         LaunchedEffect(state.startedAgentId) {
             val id = state.startedAgentId ?: return@LaunchedEffect
             viewModel.consumeStarted()
-            navigateTo(screenFactory = { AgentScreen(it, id) })
+            goBack(id)
         }
 
         LightTheme(colors = themeColors) {

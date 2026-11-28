@@ -78,8 +78,41 @@ class CursorApiTest {
         val api = api(engine)
         val created = api.createAgent(CreateAgentRequest(prompt = "Fix the bug", repoUrl = "https://github.com/o/r"))
         assertEquals("bc-2", created.agent.id.value)
+        assertEquals("run-2", created.run?.id?.value)
         val follow = api.followUp(AgentId("bc-2"), "Also add tests")
         assertEquals("run-3", follow.id.value)
+    }
+
+    @Test
+    fun createWithoutRunLeavesNull() = runBlocking {
+        val engine = MockEngine { request ->
+            when {
+                request.url.encodedPath == "/v1/agents" && request.method.value == "POST" ->
+                    respond(
+                        content = """{"agent":{"id":"bc-9","name":"No run","status":"ACTIVE"}}""",
+                        status = HttpStatusCode.OK,
+                        headers = jsonHeaders,
+                    )
+                else -> error("Unexpected ${request.url}")
+            }
+        }
+        val created = api(engine).createAgent(CreateAgentRequest(prompt = "x"))
+        assertEquals("bc-9", created.agent.id.value)
+        assertEquals(null, created.run)
+    }
+
+    @Test
+    fun decodeFailureIsUnexpectedNotNetwork() = runBlocking {
+        val engine = MockEngine {
+            respond(
+                content = """{"items":"not-a-list"}""",
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders,
+            )
+        }
+        val error = assertFailsWith<CursorError.Unexpected> { api(engine).listAgents() }
+        assertEquals(0, error.status)
+        assertEquals("decode", error.code)
     }
 
     @Test

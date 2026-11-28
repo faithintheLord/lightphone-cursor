@@ -5,6 +5,7 @@ import com.lightphone.cursor.CursorApp
 import com.lightphone.cursor.model.CursorError
 import com.lightphone.cursor.model.Me
 import com.lightphone.cursor.ui.CursorMessages
+import com.lightphone.cursor.ui.newagent.NewAgentViewModel
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ class AccountViewModel(
 
     fun disconnect(onDone: () -> Unit) {
         viewModelScope.launch {
+            NewAgentViewModel.clearRepoCache()
             app.auth.clear()
             onDone()
         }

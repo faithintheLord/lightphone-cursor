@@ -7,6 +7,7 @@ import com.lightphone.cursor.model.CursorError
 import com.lightphone.cursor.ui.CursorMessages
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,7 @@ class FollowUpViewModel(
     }
 
     fun send(promptOverride: String? = null) {
+        if (_state.value.busy) return
         val prompt = (promptOverride ?: _state.value.prompt).trim()
         if (prompt.isEmpty()) {
             _state.update { it.copy(errorMessage = "Enter a follow-up.") }
@@ -61,6 +63,8 @@ class FollowUpViewModel(
             try {
                 app.api.followUp(agentId, prompt)
                 _state.update { it.copy(busy = false, sent = true) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: CursorError) {
                 _state.update { it.copy(busy = false, errorMessage = CursorMessages.error(e)) }
             }

@@ -29,10 +29,17 @@ function buildPayload(apiKey) {
   return JSON.stringify({ v: 1, api_key: apiKey });
 }
 
+const MIN_KEY_LENGTH = 16;
+const MAX_KEY_LENGTH = 512;
+
 document.getElementById("show").addEventListener("click", () => {
   const apiKey = document.getElementById("api_key").value.trim();
-  if (apiKey.length < 16) {
+  if (apiKey.length < MIN_KEY_LENGTH) {
     setStatus("Paste a Cursor API key first.");
+    return;
+  }
+  if (apiKey.length > MAX_KEY_LENGTH) {
+    setStatus("API key looks too long.");
     return;
   }
   if (apiKey.includes("\n") || apiKey.includes("\r")) {

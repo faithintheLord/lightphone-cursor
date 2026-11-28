@@ -30,6 +30,8 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 
 class CursorApi(
@@ -39,27 +41,27 @@ class CursorApi(
 ) {
     suspend fun me(): Me {
         val text = getText("/v1/me")
-        return cursorJson.decodeFromString<MeDto>(text).toMe()
+        return decode<MeDto>(text).toMe()
     }
 
     suspend fun listAgents(limit: Int = 20): List<AgentSummary> {
         val text = getText("/v1/agents", "limit" to limit.toString())
-        return cursorJson.decodeFromString<AgentListDto>(text).items.map { it.toSummary() }
+        return decode<AgentListDto>(text).items.map { it.toSummary() }
     }
 
     suspend fun getAgent(id: AgentId): AgentDetail {
         val text = getText("/v1/agents/${id.value}")
-        return cursorJson.decodeFromString<AgentDto>(text).toDetail()
+        return decode<AgentDto>(text).toDetail()
     }
 
     suspend fun listRuns(id: AgentId, limit: Int = 20): List<RunSummary> {
         val text = getText("/v1/agents/${id.value}/runs", "limit" to limit.toString())
-        return cursorJson.decodeFromString<RunListDto>(text).items.map { it.toSummary(id.value) }
+        return decode<RunListDto>(text).items.map { it.toSummary(id.value) }
     }
 
     suspend fun getRun(agentId: AgentId, runId: RunId): RunDetail {
         val text = getText("/v1/agents/${agentId.value}/runs/${runId.value}")
-        return cursorJson.decodeFromString<RunDto>(text).toDetail(agentId.value)
+        return decode<RunDto>(text).toDetail(agentId.value)
     }
 
     suspend fun createAgent(request: CreateAgentRequest): CreatedAgent {
@@ -70,18 +72,18 @@ class CursorApi(
             autoCreatePR = request.autoCreatePr,
         )
         val text = postText("/v1/agents", body)
-        return cursorJson.decodeFromString<CreateAgentResponseDto>(text).toCreated()
+        return decode<CreateAgentResponseDto>(text).toCreated()
     }
 
     suspend fun followUp(agentId: AgentId, prompt: String): RunSummary {
         val body = FollowUpBody(PromptBody(prompt))
         val text = postText("/v1/agents/${agentId.value}/runs", body)
-        return cursorJson.decodeFromString<FollowUpResponseDto>(text).run.toSummary(agentId.value)
+        return decode<FollowUpResponseDto>(text).run.toSummary(agentId.value)
     }
 
     suspend fun listRepositories(): List<RepoRef> {
         val text = getText("/v1/repositories")
-        return cursorJson.decodeFromString<RepoListDto>(text).items.map { it.toRepo() }
+        return decode<RepoListDto>(text).items.map { it.toRepo() }
     }
 
     private suspend fun getText(path: String, vararg params: Pair<String, String>): String {
@@ -109,6 +111,8 @@ class CursorApi(
         val key = auth.requireApiKey().value
         return try {
             block(key)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: CursorError) {
             throw e
         } catch (_: IOException) {
@@ -116,6 +120,16 @@ class CursorApi(
         } catch (_: Exception) {
             throw CursorError.Network
         }
+    }
+
+    private inline fun <reified T> decode(text: String): T = try {
+        cursorJson.decodeFromString<T>(text)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SerializationException) {
+        throw CursorError.Unexpected(0, "decode")
+    } catch (e: IllegalArgumentException) {
+        throw CursorError.Unexpected(0, "decode")
     }
 
     private suspend fun readSuccess(response: HttpResponse): String {

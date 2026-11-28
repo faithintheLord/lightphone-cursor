@@ -125,13 +125,7 @@ internal data class CreateAgentResponseDto(
 ) {
     fun toCreated(): CreatedAgent = CreatedAgent(
         agent = agent.toSummary(),
-        run = run?.toSummary(agent.id) ?: RunSummary(
-            id = RunId(""),
-            agentId = AgentId(agent.id),
-            status = RunStatus.UNKNOWN,
-            createdAt = null,
-            updatedAt = null,
-        ),
+        run = run?.toSummary(agent.id),
     )
 }
 
