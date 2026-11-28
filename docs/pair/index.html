@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pair Cursor for Light Phone</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+    label, input, button, textarea { display: block; width: 100%; margin: 0.5rem 0; font-size: 1rem; }
+    textarea { min-height: 4.5rem; font-family: ui-monospace, monospace; }
+    #qr { margin-top: 1.5rem; text-align: center; }
+    #status { margin-top: 1rem; white-space: pre-wrap; }
+    code { font-size: 0.9rem; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Pair Cursor</h1>
+  <p>For Light Phone <strong>Cursor</strong>. Text only on the phone; mint the key here on your computer.</p>
+  <p>Create a user API key at <a href="https://cursor.com/dashboard">cursor.com/dashboard</a> → API Keys. Cloud Agents must be available on your plan.</p>
+  <label>Cursor API key
+    <textarea id="api_key" autocomplete="off" spellcheck="false" placeholder="cursor_… or crsr_…"></textarea>
+  </label>
+  <button type="button" id="show">Show QR</button>
+  <p id="status"></p>
+  <div id="qr"></div>
+  <p id="scan-hint" hidden>On your Light Phone, open Cursor and tap SCAN.</p>
+  <script src="qrcode.js"></script>
+  <script src="pair.js"></script>
+</body>
+</html>
