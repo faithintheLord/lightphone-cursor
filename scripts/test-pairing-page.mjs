@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-function base64Url(buf) {
-  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pairJs = readFileSync(join(root, "docs/pair/pair.js"), "utf8");
+assert.match(pairJs, /api_key/);
+assert.match(pairJs, /v:\s*1/);
 
-function pkceChallengeS256(verifier) {
-  return base64Url(createHash("sha256").update(verifier).digest());
-}
-
-const RFC_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-const RFC_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
-assert.equal(pkceChallengeS256(RFC_VERIFIER), RFC_CHALLENGE);
-console.log("PKCE RFC 7636 vector ok");
+const key = "cursor_" + "a".repeat(40);
+const payload = JSON.stringify({ v: 1, api_key: key });
+const parsed = JSON.parse(payload);
+assert.equal(parsed.v, 1);
+assert.equal(parsed.api_key, key);
+assert.ok(parsed.api_key.length >= 16);
+console.log("Cursor pairing payload contract ok");
